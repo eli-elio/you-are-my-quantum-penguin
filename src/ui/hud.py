@@ -118,7 +118,7 @@ class HUD:
             entries = [
                 ("Arrow keys", "Move the penguin"),
                 ("E", "Catch / measure fish"),
-                ("F", "Talk / continue dialogue"),
+                ("F", "Talk / interact / continue dialogue"),
                 ("X", "Switch ice and water (1 fish)"),
                 ("H", "Hadamard gate (2 fish)"),
                 ("Z", "Phase flip in superposition (3 fish)"),
@@ -133,4 +133,3 @@ class HUD:
                 y += 43
             close_text = self.small_font.render("Press TAB or ESC to close", True, (192, 219, 232))
             screen.blit(close_text, close_text.get_rect(center=(width // 2, panel_rect.bottom - 24)))
-

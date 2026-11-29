@@ -1,7 +1,7 @@
 """Keyboard input and player interactions."""
 
 import pygame
-from src.ui.dialogue_data import INTRO_DIALOGUE, RETURN_DIALOGUE
+from src.ui.dialogue_data import INTRO_DIALOGUE, RETURN_DIALOGUE, ENDING_DIALOGUE
 
 
 class InputHandler:
@@ -16,6 +16,13 @@ class InputHandler:
         if event.type != pygame.KEYDOWN:
             return
 
+        if game.won:
+            if event.key == pygame.K_r:
+                game.reset()
+            elif event.key == pygame.K_ESCAPE:
+                game.running = False
+            return
+
         if event.key == pygame.K_TAB:
             game.hud.toggle_controls()
             return
@@ -27,8 +34,11 @@ class InputHandler:
 
         if game.dialogue.active:
             if event.key == pygame.K_f:
-                if game.dialogue.advance() and not game.quests.talked_to_partner:
-                    game.quests.talk_to_partner()
+                if game.dialogue.advance():
+                    if game.ending_dialogue:
+                        game.won = True
+                    elif not game.quests.talked_to_partner:
+                        game.quests.talk_to_partner()
             return
 
         gate_keys = {
@@ -37,9 +47,27 @@ class InputHandler:
             pygame.K_z: "Z",
         }
         if event.key in gate_keys:
-            game.hud.show_message(game.quantum.apply_gate(gate_keys[event.key]))
+            gate = gate_keys[event.key]
+            if gate == "H" and game.quantum.is_superposition and game.switches.overlap(game.player, game.player.x):
+                game.hud.show_message("Cross the quantum passage before leaving superposition!")
+            elif game.world.underwater_passage.blocks_gate(game.player, game.quantum, gate):
+                game.hud.show_message("Cross clear of the underwater wall first!")
+            elif game.world.frozen_passage.blocks_gate(game.player, game.quantum, gate):
+                game.hud.show_message("Swim clear of the ice wall first!")
+            else:
+                was_in_scanner = game.pebble.in_scanner(game.player, game.quantum)
+                before = game.quantum.qubit.get_state_name()
+                fish_before = game.quantum.fish_count
+                game.hud.show_message(game.quantum.apply_gate(gate))
+                if game.quantum.fish_count < fish_before:
+                    game.pebble.record_gate(gate, before, game.player, game.quantum, was_in_scanner)
         elif event.key == pygame.K_f:
-            self.talk_to_partner()
+            message = game.pebble.interact(game.player, game.quantum) if game.quests.talked_to_partner else None
+            if message:
+                game.quests.has_pebble = game.pebble.collected
+                game.hud.show_message(message)
+            else:
+                self.talk_to_partner()
         elif event.key == pygame.K_e:
             self.catch_fish()
 
@@ -53,11 +81,15 @@ class InputHandler:
         player_y = player.y + player.height / 2
         near_partner = (
             game.quantum.layer == 0
+            and not game.quantum.is_superposition
             and abs(player_x - partner_x) < 135
             and abs(player_y - partner_y) < 125
         )
         if near_partner:
             lines = RETURN_DIALOGUE if game.quests.talked_to_partner else INTRO_DIALOGUE
+            if game.quests.has_pebble:
+                lines = ENDING_DIALOGUE
+                game.ending_dialogue = True
             game.dialogue.say(lines)
 
     def catch_fish(self):

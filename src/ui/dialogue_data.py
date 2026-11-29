@@ -8,3 +8,8 @@ INTRO_DIALOGUE = [
 RETURN_DIALOGUE = [
     ("partner", "Welcome back! How is your adventure?"),
 ]
+
+ENDING_DIALOGUE = [
+    ("player", "I found the perfect pebble for you!"),
+    ("partner", "It is beautiful! I am so happy you are home!"),
+]

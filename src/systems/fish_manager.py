@@ -13,12 +13,12 @@ class FishManager:
         self.fish = []
 
         # POPULATION SETTINGS
-        self.max_fish = 8
-        self.initial_fish = 5
+        self.max_fish = 12
+        self.initial_fish = 8
 
         # SPAWN SETTINGS
-        self.spawn_min = 3.0
-        self.spawn_max = 6.0
+        self.spawn_min = 1.5
+        self.spawn_max = 3.0
 
         self.spawn_timer = 0.0
         self.next_spawn = random.uniform(
@@ -27,7 +27,6 @@ class FishManager:
         )
 
         # Distance outside the camera view
-        self.spawn_margin = 130
         self.despawn_margin = 350
 
         self.initialized = False
@@ -78,52 +77,26 @@ class FishManager:
     def spawn_fish(self, camera):
 
         """
-        Spawn a new fish outside the visible screen.
-
-        Fish enter from either the left or right side,
-        depending on the available world space.
+        Spawn a new fish in a sparsely populated visible section.
         """
 
         if len(self.fish) >= self.max_fish:
             return
 
-        # Calculate spawn positions outside the camera
-        left_spawn = (
-            camera.x - self.spawn_margin
-        )
-
-        right_spawn = (
-            camera.x + WIDTH + self.spawn_margin
-        )
-
-        # Check which spawn positions are inside the world
-        available_sides = []
-
-        if left_spawn >= 0:
-            available_sides.append("left")
-
-        if right_spawn <= WORLD_WIDTH:
-            available_sides.append("right")
-
-        # No valid spawn position
-        if not available_sides:
-            return
-
-        side = random.choice(available_sides)
-
-        if side == "left":
-
-            x = left_spawn
-
-            # Fish enters from the left and swims right
-            direction = 1
-
-        else:
-
-            x = right_spawn
-
-            # Fish enters from the right and swims left
-            direction = -1
+        # Keep a local supply across the visible area, even near world edges.
+        left = max(0, camera.x)
+        right = min(WORLD_WIDTH - QuantumFish.FISH_SIZE[0], camera.x + WIDTH)
+        sections = 4
+        section_width = (right - left) / sections
+        counts = [0] * sections
+        for fish in self.fish:
+            if left <= fish.x <= right:
+                index = min(sections - 1, int((fish.x - left) / section_width))
+                counts[index] += 1
+        least = min(counts)
+        index = random.choice([i for i, count in enumerate(counts) if count == least])
+        x = left + (index + random.uniform(0.15, 0.85)) * section_width
+        direction = random.choice((-1, 1))
 
         fish = QuantumFish(x, direction)
 
@@ -133,6 +106,8 @@ class FishManager:
         for _ in range(initial_gates):
             fish.apply_next_gate()
 
+        # Spread new fish vertically, including near the mountains.
+        fish.relative_y = random.uniform(0.12, 0.88)
         self.fish.append(fish)
 
     # UPDATE FISH
@@ -156,12 +131,28 @@ class FishManager:
 
             if len(self.fish) < self.max_fish:
                 self.spawn_fish(camera)
+            else:
+                # Recycle an off-screen fish if the visible population is low.
+                visible = [f for f in self.fish if camera.x <= f.x <= camera.x + WIDTH]
+                outside = [f for f in self.fish if f not in visible]
+                if len(visible) < 8 and outside:
+                    self.fish.remove(outside[0])
+                    self.spawn_fish(camera)
 
         # UPDATE ACTIVE FISH
         for fish in self.fish:
 
             # Update movement, animation and quantum state
             fish.update(dt)
+
+            # Turn around at the world boundaries.
+            right_edge = WORLD_WIDTH - fish.FISH_SIZE[0]
+            if fish.x < 0:
+                fish.x = 0
+                fish.direction = 1
+            elif fish.x > right_edge:
+                fish.x = right_edge
+                fish.direction = -1
 
             # Adjust flying height near ice obstacles
             if world is not None:
@@ -216,7 +207,7 @@ class FishManager:
             WATER_BOTTOM
         )
 
-        catch_range = 110
+        catch_range = 125
 
         ice_height = ICE_BOTTOM - ICE_TOP
         water_height = WATER_BOTTOM - WATER_TOP

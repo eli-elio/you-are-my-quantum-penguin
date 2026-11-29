@@ -1,5 +1,7 @@
 import math
 import pygame
+from src.puzzles.frozen_passage import FrozenPassage
+from src.puzzles.underwater_passage import UnderwaterPassage
 
 from settings import (
     WORLD_WIDTH,
@@ -94,10 +96,14 @@ class World:
         # ICE OBSTACLES
         self.ice_obstacles = [
             self.create_ice_obstacle(1200, 900, 120, 300),
-            self.create_ice_obstacle(1700, 750, 500, 120),
+            self.create_ice_obstacle(1700, 650, 350, 120),
             self.create_ice_obstacle(2500, 950, 250, 300),
             self.create_ice_obstacle(3100, 650, 600, 150),
         ]
+
+        self.frozen_passage = FrozenPassage()
+        self.underwater_passage = UnderwaterPassage()
+        self.ice_obstacles.append(self.frozen_passage.obstacle)
 
         # QUANTUM PHASE BARRIER
         self.quantum_barrier = pygame.Rect(
@@ -201,11 +207,11 @@ class World:
 
     def update_quantum_barrier(self, qubit):
         """
-        Open the barrier only in the |-> state.
+        Open the barrier only in the |+> state.
         """
 
         self.barrier_open = (
-            qubit.get_state_name() == "|-> SUPERPOSITION"
+            qubit.get_state_name() == "|+> SUPERPOSITION"
         )
 
     def barrier_collides(self, player, x, y, layer):
@@ -213,7 +219,7 @@ class World:
         Check collision with the quantum barrier.
 
         The barrier blocks the entire world height
-        unless the penguin is in the |-> state.
+        unless the penguin is in the |+> state.
         """
 
         if self.barrier_open:
@@ -371,7 +377,7 @@ class World:
         )
 
         label = font.render(
-            "|->",
+            "|+>",
             True,
             (255, 245, 200)
         )
@@ -591,6 +597,8 @@ class World:
                         )
                     )
                 )
+
+        self.underwater_passage.draw(screen, camera, quantum_state)
 
         # QUANTUM PHASE BARRIER
         self.draw_quantum_barrier(
