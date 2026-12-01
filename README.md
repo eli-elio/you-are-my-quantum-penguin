@@ -112,4 +112,4 @@ Some quantum mechanics are simplified or adapted into game-specific rules to mak
   
 ## Presentations
 - [Prototype Presentation (PDF)](presentation/Prototype%20Presentation.pdf)
-- [Final Presentation (PDF)]()
+- [Final Presentation (PDF)](presentation/Final%20Presentation.pdf)
