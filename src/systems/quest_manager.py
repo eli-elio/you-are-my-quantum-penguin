@@ -65,7 +65,7 @@ class QuestManager:
             else:
                 hints.append("Z: change |-> into |+> (3 fish)")
         if self.has_pebble:
-            hints.append("Return left to your partner on the ice")
+            hints.append("Bring the perfect pebble home to your partner")
         elif self.passed_switches and not self.scanner_found:
             hints.append("Explore the far northeast, near the mountains")
         elif self.garden_discovered and not self.pebble_seen:

@@ -213,7 +213,7 @@ class Game:
             hints.append(switch_hint)
         pebble_hint = self.pebble.hint(player, quantum)
         if pebble_hint and self.quests.talked_to_partner:
-            hints = [hint for hint in hints if hint != "Observe the pebble garden in the plus phase"]
+            hints = [hint for hint in hints if hint not in ("Observe the pebble garden in the plus phase", "Observe the pebble garden in the |+> phase")]
             hints.append(pebble_hint)
         if self.dialogue.active:
             hints = ["Press F to continue the conversation"]

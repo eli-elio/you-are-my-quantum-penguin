@@ -1,5 +1,6 @@
 """Interference scanner and hidden pebble garden."""
 import random
+import math
 from pathlib import Path
 import pygame
 from settings import ICE_TOP, WATER_TOP
@@ -18,8 +19,32 @@ class Pebble:
         self.correct = random.randrange(len(self.points))
         self.font = pygame.font.SysFont('arial', 18, bold=True)
         path = Path('assets/objects/pebble.png')
-        self.image = (pygame.transform.smoothscale(pygame.image.load(str(path)).convert_alpha(), (48, 36))
+        self.image = (pygame.transform.smoothscale(pygame.image.load(str(path)).convert_alpha(), (64, 48))
                       if path.is_file() else None)
+
+        self.special_image = self.load_sprite('pebble-special.png', (64, 48))
+        self.scanner_image = None
+        scanner_path = Path('assets/objects/interference_scanner.png')
+        if scanner_path.is_file():
+            original = pygame.image.load(str(scanner_path)).convert_alpha()
+            bounds = original.get_bounding_rect(min_alpha=8)
+            if bounds.width and bounds.height:
+                self.scanner_image = pygame.transform.smoothscale(original.subsurface(bounds), (150, max(1, round(150 * bounds.height / bounds.width))))
+
+    @staticmethod
+    def load_sprite(name, size):
+        path = Path('assets/objects') / name
+        if path.is_file():
+            return pygame.transform.smoothscale(pygame.image.load(str(path)).convert_alpha(), size)
+        return None
+
+    @staticmethod
+    def glow(screen, center, radius, color, strength):
+        halo = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+        for r in range(radius, 0, -2):
+            alpha = int(strength * (1 - r / radius) ** 2)
+            pygame.draw.circle(halo, (*color, alpha), (radius, radius), r)
+        screen.blit(halo, (center[0] - radius, center[1] - radius))
 
     def center(self, player, quantum):
         return (player.x + player.width / 2,
@@ -66,7 +91,7 @@ class Pebble:
         if i is None:
             return None
         if not self.seen:
-            return 'Observe the garden in the plus phase first.'
+            return 'Observe the pebble garden in the |+> phase first.'
         if i != self.correct:
             return "Lovely, but this is not the perfect pebble."
         self.collected = True
@@ -98,27 +123,35 @@ class Pebble:
                 return 'Remember the glowing pebble. Return to ice to collect it.'
             if self.seen and quantum.layer == 0 and not quantum.is_superposition:
                 return 'Find the remembered pebble and press F.'
-            return 'Observe the garden in the plus phase.'
+            return 'Observe the pebble garden in the |+> phase.'
         return None
 
     def draw(self, screen, camera, quantum, layer):
         offset = WATER_TOP - ICE_TOP if layer == 1 else 0
         def pos(x, y):
             return int(camera.apply_x(x)), int(camera.apply_y(y + offset))
+        x, y = pos(self.x, self.y)
+        pulse = (math.sin(pygame.time.get_ticks() / 450) + 1) / 2
+        self.glow(screen, (x, y), 100, (185, 115, 255), int(85 + 55 * pulse))
+        if self.scanner_image:
+            screen.blit(self.scanner_image, self.scanner_image.get_rect(center=(x, y)))
+        else:
+            pygame.draw.circle(screen, (155, 110, 210), (x, y), 55, 4)
         if not self.discovered:
-            x,y = pos(self.x,self.y)
-            pygame.draw.circle(screen, (155,110,210), (x,y), 55, 4)
-            label = self.font.render('Interference scanner', True, (35,55,75))
-            screen.blit(label, label.get_rect(midbottom=(x,y-60)))
+            label = self.font.render('Interference scanner', True, (35, 55, 75))
+            screen.blit(label, label.get_rect(midbottom=(x, y - (self.scanner_image.get_height() // 2 if self.scanner_image is not None else 55) - 8)))
             return
-        for i,(a,b) in enumerate(self.points):
+        for i, (a, b) in enumerate(self.points):
             if self.collected and i == self.correct:
                 continue
-            x,y = pos(a,b)
-            if i == self.correct and quantum.qubit.get_state_name() == '|+> SUPERPOSITION':
-                pygame.draw.circle(screen, (255,220,90), (x,y), 33, 5)
-            if self.image:
-                screen.blit(self.image, self.image.get_rect(center=(x,y)))
+            x, y = pos(a, b)
+            special = i == self.correct and quantum.qubit.get_state_name() == '|+> SUPERPOSITION'
+            image = self.special_image if special and self.special_image else self.image
+            if special:
+                self.glow(screen, (x, y), 58, (255, 215, 65), int(130 + 65 * pulse))
+                if not self.special_image:
+                    pygame.draw.circle(screen, (255, 220, 90), (x, y), 38, 3)
+            if image:
+                screen.blit(image, image.get_rect(center=(x, y)))
             else:
-                pygame.draw.ellipse(screen, (110,135,150), (x-23,y-16,46,32))
-                pygame.draw.ellipse(screen, (195,215,220), (x-15,y-10,22,9))
+                pygame.draw.ellipse(screen, (235, 190, 65) if special else (110, 135, 150), (x-30, y-22, 60, 44))

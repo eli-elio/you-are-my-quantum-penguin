@@ -6,9 +6,7 @@ from settings import ICE_TOP, ICE_BOTTOM
 class FrozenPassage:
     def __init__(self):
         self.rect = pygame.Rect(700, ICE_TOP, 100, ICE_BOTTOM - ICE_TOP)
-        image = pygame.Surface(self.rect.size, pygame.SRCALPHA)
-        image.fill((130, 205, 230))
-        pygame.draw.rect(image, (215, 245, 255), image.get_rect(), 5)
+        image = self.wall_image(self.rect.size)
         self.obstacle = {
             "x": self.rect.x, "y": self.rect.y,
             "width": self.rect.width, "height": self.rect.height,
@@ -16,6 +14,17 @@ class FrozenPassage:
         }
         self.touched = False
         self.passed = False
+
+    @staticmethod
+    def wall_image(size):
+        image = pygame.Surface(size, pygame.SRCALPHA)
+        image.fill((130, 205, 230))
+        w, h = size
+        # Left edge - highlight
+        pygame.draw.line(image, (175, 225, 245), (3, 0), (3, h), 5)
+        # Right edge - shadow
+        pygame.draw.line(image, (85, 155, 185), (w - 3, 0), (w - 3, h), 5)
+        return image
 
     def overlaps_x(self, player, x):
         return x < self.rect.right and x + player.width > self.rect.left

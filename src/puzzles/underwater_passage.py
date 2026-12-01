@@ -7,6 +7,18 @@ class UnderwaterPassage:
     def __init__(self):
         self.rect = pygame.Rect(1500, WATER_TOP, 100, WATER_BOTTOM - WATER_TOP)
         self.touched = False
+        self.image = self.wall_image(self.rect.size)
+
+    @staticmethod
+    def wall_image(size):
+        image = pygame.Surface(size, pygame.SRCALPHA)
+        image.fill((55, 105, 125))
+        w, h = size
+        # Left edge - highlight
+        pygame.draw.line(image, (75, 140, 155), (3, 0), (3, h), 5)
+        # Right edge - shadow
+        pygame.draw.line(image, (30, 75, 95), (w - 3, 0), (w - 3, h), 5)
+        return image
 
     def overlap(self, player, x):
         return max(0, min(x + player.width, self.rect.right) - max(x, self.rect.left))
@@ -36,5 +48,4 @@ class UnderwaterPassage:
         if layer != 1:
             return
         rect = pygame.Rect(int(camera.apply_x(self.rect.x)), int(camera.apply_y(self.rect.y)), self.rect.width, self.rect.height)
-        pygame.draw.rect(screen, (55, 105, 125), rect)
-        pygame.draw.rect(screen, (120, 190, 205), rect, 5)
+        screen.blit(self.image, rect)
